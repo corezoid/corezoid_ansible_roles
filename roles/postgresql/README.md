@@ -172,7 +172,7 @@ producing connection errors. `SHARD_PATTERN` is rendered from `maintenance_shard
 cleaned (it used `DBNAMES=$(echo cp{0..9})`). Ten production environments declare a hundred shards
 in `real_db_numbers`; extending a nightly `TRUNCATE` to `cp10`–`cp99` there is a per-environment
 decision, not something to inherit from a template change. Widen the pattern consciously, in that
-environment's `vars/box.yml`, and only for the environment that asked for it — `leobank_prod_new`
+environment's `vars/box.yml`, and only for the environment that asked for it — `leobank_prod` (vars/pg-shards.yml)
 (25 shards per master) sets `'^cp[0-9]+$'`, which on each master resolves to exactly its own 25
 databases because the list comes from that host's `pg_database`.
 
@@ -228,7 +228,7 @@ run a partitioned host prints `SKIP` once per shard — expected, not a regressi
 
 ### Standbys
 
-The role deploys the script and the crons on streaming standbys as well (`leobank_prod_new` runs it
+The role deploys the script and the crons on streaming standbys as well (`leobank_prod` (vars/pg-shards.yml) runs it
 on all 8 shard hosts), so a promoted standby has working retention without a playbook run. In
 recovery, `truncate_all`, `truncate_tasks_history`, `partman_maintenance` and `repack_shards` print
 `standby (pg_is_in_recovery = t): … пропущен` and exit 0 — nothing to mail. Only a literal `t` is a
