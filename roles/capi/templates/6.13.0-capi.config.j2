@@ -869,9 +869,9 @@
             ]},
 {% endif %}
             {password,"{{ item.password }}"},
-            {start_size, 1},
-            {min_size, 1},
-            {max_size, 1}
+            {start_size, {{ capi_redis_users_start_size | default(1) }}},
+            {min_size, {{ capi_redis_users_min_size | default(1) }}},
+            {max_size, {{ capi_redis_users_max_size | default(1) }}}
 {% if redis_users.index(item) == redis_users|length - 1 %}
         ]
 {% else %}
