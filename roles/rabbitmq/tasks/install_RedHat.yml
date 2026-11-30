@@ -23,6 +23,13 @@
       }[(ansible_distribution if ansible_distribution == 'Amazon' else 'RedHat') ~ '-' ~ ansible_distribution_major_version ~ '-' ~ ansible_architecture] }}
   when: rmq_version == "3.12.2" and rmq_erl_version == "26.0.2"
 
+# RabbitMQ 3.13.7 (last 3.x) on the same bundled Erlang 26.0.2 / socat; noarch el8 RPM from the
+# official GitHub release (GPG-verified, key 0A9AF2115F4687BD29803A206B73A36E6026DFCA). INF-32478.
+- name: Set Rabbit package facts (3.13.7)
+  set_fact:
+    rabbit_rpm_file: rabbitmq-server-3.13.7-1.el8.noarch.rpm
+  when: rmq_version == "3.13.7" and rmq_erl_version == "26.0.2"
+
 # Set Erlang package facts based on system
 # Determines appropriate Erlang RPM package based on OS distribution, version and architecture
 - name: Set Erlang package facts
@@ -42,7 +49,7 @@
         'Amazon-2023-aarch64': 'erlang-26.0.2-1.amzn2023.aarch64.rpm',
         'Amazon-2-x86_64': 'erlang-26.0.2-1.el7.x86_64.rpm'
       }[(ansible_distribution if ansible_distribution == 'Amazon' else 'RedHat') ~ '-' ~ ansible_distribution_major_version ~ '-' ~ ansible_architecture] }}
-  when: rmq_version == "3.12.2" and rmq_erl_version == "26.0.2"
+  when: rmq_version in ["3.12.2", "3.13.7"] and rmq_erl_version == "26.0.2"
 
 # Set Socat package facts based on system
 # Determines appropriate Socat RPM package based on OS distribution, version and architecture
@@ -63,7 +70,7 @@
         'Amazon-2023-aarch64': 'socat-1.7.4.2-1.amzn2023.0.2.aarch64.rpm',
         'Amazon-2-x86_64': 'socat-1.7.3.2-2.el7.x86_64.rpm'
       }[(ansible_distribution if ansible_distribution == 'Amazon' else 'RedHat') ~ '-' ~ ansible_distribution_major_version ~ '-' ~ ansible_architecture] }}
-  when: rmq_version == "3.12.2" and rmq_erl_version == "26.0.2"
+  when: rmq_version in ["3.12.2", "3.13.7"] and rmq_erl_version == "26.0.2"
 
 # Debug selected RPM files
 - name: Debug selected RPM files

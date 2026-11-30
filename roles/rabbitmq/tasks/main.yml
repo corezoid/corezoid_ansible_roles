@@ -17,9 +17,9 @@
   fail:
     msg: |
       Version verification failed:
-      - RabbitMQ: Only 3.12.2 is supported. Current: {{ rmq_version }}
+      - RabbitMQ: Only 3.12.2 (or 3.13.7 on RedHat family) is supported. Current: {{ rmq_version }}
       - Erlang: Only 26.0.2 is supported. Current: {{ rmq_erl_version }}
-  when: rmq_version != "3.12.2" or rmq_erl_version != "26.0.2"
+  when: not (rmq_erl_version == "26.0.2" and (rmq_version == "3.12.2" or (rmq_version == "3.13.7" and ansible_os_family == "RedHat")))
 
 # Family split: package acquisition is the only RHEL/Debian divergence in this role
 # (everything below "copy erlang cookie" is portable). RHEL body moved verbatim to
