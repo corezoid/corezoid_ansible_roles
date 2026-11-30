@@ -625,6 +625,8 @@ enable_partition_pruning = on
 
 {% if db_huge_pages %}
 huge_pages = on
+{% elif pg_conf_huge_pages is defined %}
+huge_pages = {{ pg_conf_huge_pages }}
 {% endif %}
 
 listen_addresses = '*'
@@ -638,17 +640,19 @@ port = {{ db_port }}
 # CPUs num: 4
 # Connections num: 1000
 # Data Storage: ssd
+# pg_conf_* overrides (role params) default to the values below; set per play for hosts sized differently
+# (INF-31671: KG archive DB hosts, 4 CPU / 7.5 GB).
 
-max_connections = 2000
-shared_buffers = 2GB
-effective_cache_size = 6GB
-maintenance_work_mem = 512MB
-checkpoint_completion_target = 0.7
+max_connections = {{ pg_conf_max_connections | default('2000') }}
+shared_buffers = {{ pg_conf_shared_buffers | default('2GB') }}
+effective_cache_size = {{ pg_conf_effective_cache_size | default('6GB') }}
+maintenance_work_mem = {{ pg_conf_maintenance_work_mem | default('512MB') }}
+checkpoint_completion_target = {{ pg_conf_checkpoint_completion_target | default('0.7') }}
 wal_buffers = 16MB
 default_statistics_target = 100
 random_page_cost = 1.1
 effective_io_concurrency = 200
-work_mem = 1048kB
+work_mem = {{ pg_conf_work_mem | default('1048kB') }}
 min_wal_size = 1GB
 max_wal_size = 4GB
 max_worker_processes = 4
