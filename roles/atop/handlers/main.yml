@@ -1,9 +1,0 @@
----
-# handlers file for atop
-
-- name: restart atop
-  service:
-    name: atop
-    state: restarted
-  tags:
-    - atop-all

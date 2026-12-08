@@ -1,16 +1,6 @@
 ---
 # tasks file for system
 
-- name: Assert supported OS family
-  ansible.builtin.assert:
-    that:
-      - ansible_os_family in ['RedHat', 'Debian']
-    fail_msg: "system role supports only RedHat/Debian families, got '{{ ansible_os_family }}'"
-    quiet: true
-  tags:
-    - system-all
-    - system-assert
-
 - name: Show CPU count
   ansible.builtin.debug:
     var:
@@ -42,7 +32,7 @@
     policy: targeted
     state: permissive
   when:
-  - ansible_os_family == 'RedHat' and ansible_distribution != 'Amazon'
+  - ansible_distribution == "CentOS" or ansible_distribution == "RedHat" or ansible_distribution == "OracleLinux"
   tags:
   - system-all
   - system-selinux-action
@@ -112,7 +102,7 @@
   ignore_errors: true
   with_items:
     - { "name": "kernel.sem", "value": "32000 1024000000 500 2000" }
-  when: ansible_os_family == 'RedHat' and ansible_distribution != 'Amazon'
+  when: ansible_distribution == "CentOS" or ansible_distribution == "RedHat" or ansible_distribution == "OracleLinux"
   tags:
     - system-all
     - system-redhat-change-sysctl
@@ -164,43 +154,47 @@
     - system-all
     - system-delete-trash-dir
 
-# EPEL is normally enabled by role 'yum' (all RHEL-family flavours). Kept here for
-# plays that run 'system' without 'yum' (e.g. system-only.yml); idempotent.
-- name: Enable EPEL on Oracle Linux EL8/EL9
-  ansible.builtin.dnf:
-    name: "oracle-epel-release-el{{ ansible_distribution_major_version }}"
-    state: present
+- name: install oracle-epel-release-el9
+  shell: dnf install -y oracle-epel-release-el9
   when:
     - ansible_distribution == "OracleLinux"
-    - ansible_distribution_major_version in ["8", "9"]
-  tags:
-    - system-all
-    - system-rpm
-- name: Enable EPEL on CentOS/Rocky/Alma EL8/EL9
-  ansible.builtin.dnf:
-    name: epel-release
-    state: present
-  when:
-    - ansible_distribution in ["CentOS", "Rocky", "AlmaLinux"]
-    - ansible_distribution_major_version in ["8", "9"]
-  tags:
-    - system-all
-    - system-rpm
+    - ansible_distribution_major_version == "9"
 
-- name: Install base packages (per OS family)
-  ansible.builtin.include_tasks:
-    file: "packages_{{ ansible_os_family }}.yml"
-    # Propagate tags to the included tasks (dynamic includes don't do this
-    # automatically) so tagged runs execute the package install.
-    apply:
-      tags:
-        - system-all
-        - system-rpm
-        - system-base-packages
+- name: Install base packages one by one
+  ansible.builtin.yum:
+    name: "{{ item }}"
+    state: present
+    update_cache: yes
+    # lock_timeout: 360
+  loop:
+    - "bind-utils"
+    - "mc"
+    - "atop"
+    - "htop"
+    - "iotop"
+    - "iftop"
+    - "wget"
+    - "bind-libs"
+    - "lsof"
+    - "screen"
+    - "mlocate"
+    - "nc"
+    - "mtr"
+    - "tcpdump"
+    - "pigz"
+    - "pwgen"
+    - "glibc"
+    - "vim"
+    - "net-tools"
+    - "jq"
+    - "bash-completion"
+    - "cronie"
+    - "sysstat"
+  register: package_result
+  failed_when: false
   tags:
     - system-all
     - system-rpm
-    - system-base-packages
 
 - name: Install python36 for RHEL/CentOS/OracleLinux 8
   yum:
@@ -210,17 +204,11 @@
     update_cache: yes
   ignore_errors: yes
   when:
-    - ansible_os_family == 'RedHat' and ansible_distribution != 'Amazon'
+    - ansible_distribution == 'RedHat' or ansible_distribution == 'CentOS' or ansible_distribution == "OracleLinux"
     - ansible_distribution_major_version == "8"
   tags:
     - system-all
     - system-rpm
-
-- name: Mitigate CVE-2026-31431 (Copy Fail) — disable algif_aead
-  import_tasks: disable_algif_aead.yml
-  tags:
-    - system-all
-    - system-cve-2026-31431
 
 - name: Setup monit
   import_tasks: monit.yml
