@@ -98,6 +98,27 @@
     - api-multipart-all
     - api-multipart-start
 
+# 7.0+ (Erlang/OTP 28): the package update leaves the previous erts-<ver> tree (OTP 24 = erts-12.3)
+# next to the release. Remove every erts-* except the one in releases/start_erl.data, skipping a
+# tree some beam.smp still runs from (old node not restarted yet - the next run removes it).
+# epmd may keep running from the deleted binary - that is fine, do not restart it.
+- name: Remove stale erts-* of the previous Erlang/OTP release
+  shell: |
+    d="{{ top_dir }}/erlang/{{ service_name }}"
+    cur=$(awk '{print $1}' "$d/releases/start_erl.data" 2>/dev/null)
+    [ -n "$cur" ] && [ -d "$d/erts-$cur" ] || exit 0
+    for e in "$d"/erts-*; do
+      [ -d "$e" ] && [ "$e" != "$d/erts-$cur" ] || continue
+      if pgrep -f "$e/bin/beam" >/dev/null; then echo "SKIP $e (in use)"; continue; fi
+      rm -rf "$e" && echo "REMOVED $e"
+    done
+  register: erts_cleanup
+  changed_when: "'REMOVED' in erts_cleanup.stdout"
+  when: corezoid_release is version('7.0.0', '>=')
+  tags:
+    - api-multipart-all
+    - api-multipart-erts-cleanup
+
 # Create Monit monitoring configuration
 # Sets up monitoring for the application using Monit
 - name: Create monit file

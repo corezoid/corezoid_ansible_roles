@@ -177,3 +177,7 @@ lager_error_logger_redirect: "true"
 lager_error_logger_hwm: 50
 lager_async_threshold: 20
 lager_async_threshold_window: 5
+
+# 7.0+ (worker 6.1): tasks_history v2 spool dir; the RPM %post creates /ebsmnt/history_spool,
+# the role ensures it too. Needs >= 2 GB free, otherwise worker writes history straight to PG.
+worker_history_spool_dir: "{{ top_dir }}/history_spool"

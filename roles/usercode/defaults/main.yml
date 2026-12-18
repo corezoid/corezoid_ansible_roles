@@ -9,3 +9,6 @@
 # packages use the system libcrypto.so.3 — no copy is needed there.
 # Verified 2026-10-08 on clean Rocky 8/9 (swarm report usercode-el8-el9).
 usercode_install_legacy_libcrypto: "{{ ansible_os_family == 'RedHat' and ansible_distribution != 'Amazon' and ansible_distribution_major_version == '8' and corezoid_release is version('6.14.0', '<') }}"
+
+# erlprometheus port (7.0+), scraped by conf_agent_server metrics_collector
+usercode_prometheus_port: 9108

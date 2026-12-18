@@ -1,0 +1,116 @@
+# 7.0: websocket upgrade for superadmin sock_json (conf-agent-client 2.7). Own variable name so it
+# cannot clash with a $connection_upgrade map defined elsewhere in the http context.
+map $http_upgrade $cz_superadmin_connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+{% if not (front_behind_lb | default(false)) %}
+server {
+    listen 80;
+        server_name {{ superadmin_endpoint }};
+        rewrite ^/(.*)$ https://$host/$1 permanent;
+}
+{% endif %}
+
+server {
+{% if front_behind_lb | default(false) %}
+    listen 80;
+{% elif corezoid_api_sync.nginx_port is defined and corezoid_api_sync.nginx_port == 80 %}
+    listen {{ corezoid_api_sync.nginx_port }};
+{% else %}
+    listen 443 ssl http2;
+    include     ssl/cert-corezoid;
+{% endif %}
+    server_name  {{ superadmin_endpoint }};
+    access_log /var/log/nginx/{{ superadmin_endpoint }}.access.log up_log;
+    error_log  /var/log/nginx/{{ superadmin_endpoint }}.error.log;
+    location / {
+    root   {{ top_dir }}/www/conf-agent-client;
+        index  index.html index.htm;
+    }
+
+    location /f {
+        root {{ top_dir }}/www/conf-agent-client;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # 7.0: superadmin websocket (metrics / live data); exact match, wins over the prefix location below
+    location = /api/1/sock_json {
+        proxy_pass http://conf-agent-client-backend/api/1/sock_json;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $cz_superadmin_connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }
+
+    location /api {
+        proxy_pass http://conf-agent-client-backend/api;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+
+    }
+
+    location /auth {
+        proxy_pass http://mw-api-backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+
+    }
+
+    location /system {
+        proxy_pass http://mw-api-backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+
+    }
+
+    # 7.0: superadmin websocket (metrics / live data); exact match, wins over the prefix location below
+    location = /superadmin/api/1/sock_json {
+        proxy_pass http://conf-agent-client-backend/api/1/sock_json;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $cz_superadmin_connection_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }
+
+    location /superadmin/api {
+        proxy_pass http://conf-agent-client-backend/api;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+
+    }
+
+    location /superadmin/auth {
+        proxy_pass http://mw-api-backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+
+    }
+
+    location /superadmin/system {
+        proxy_pass http://mw-api-backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Real-IP $remote_addr;
+
+    }
+
+
+
+}

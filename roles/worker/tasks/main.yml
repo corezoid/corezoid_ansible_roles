@@ -75,6 +75,21 @@
     - worker-config
 
 
+# 7.0+ (worker 6.1): tasks_history v2 spool dir. The RPM %post creates it too; ensure it here
+# (app-user, 0700) so a non-default top_dir or a root-owned mount still gets a writable spool.
+- name: Create history spool dir
+  file:
+    path: "{{ worker_history_spool_dir }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    state: directory
+    mode: "0700"
+  when: corezoid_release is version('7.0.0', '>=')
+  tags:
+    - worker-all
+    - worker-install
+    - worker-config
+
 # Generate Worker configuration
 # Creates the main configuration file from template
 #If there is an error, please add it
@@ -97,6 +112,27 @@
   tags:
     - worker-all
     - worker-start
+
+# 7.0+ (Erlang/OTP 28): the package update leaves the previous erts-<ver> tree (OTP 24 = erts-12.3)
+# next to the release. Remove every erts-* except the one in releases/start_erl.data, skipping a
+# tree some beam.smp still runs from (old node not restarted yet - the next run removes it).
+# epmd may keep running from the deleted binary - that is fine, do not restart it.
+- name: Remove stale erts-* of the previous Erlang/OTP release
+  shell: |
+    d="{{ top_dir }}/erlang/{{ service_name }}"
+    cur=$(awk '{print $1}' "$d/releases/start_erl.data" 2>/dev/null)
+    [ -n "$cur" ] && [ -d "$d/erts-$cur" ] || exit 0
+    for e in "$d"/erts-*; do
+      [ -d "$e" ] && [ "$e" != "$d/erts-$cur" ] || continue
+      if pgrep -f "$e/bin/beam" >/dev/null; then echo "SKIP $e (in use)"; continue; fi
+      rm -rf "$e" && echo "REMOVED $e"
+    done
+  register: erts_cleanup
+  changed_when: "'REMOVED' in erts_cleanup.stdout"
+  when: corezoid_release is version('7.0.0', '>=')
+  tags:
+    - worker-all
+    - worker-erts-cleanup
 
 # Open worker ports in firewalld (no-op when firewalld is not running)
 - import_tasks: firewalld.yml

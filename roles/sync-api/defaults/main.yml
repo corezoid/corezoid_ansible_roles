@@ -5,3 +5,6 @@ corezoid_api_sync_kernel_inet_dist_listen_max: 5666
 
 corezoid_api_sync_is_ready_port: 8384
 corezoid_api_sync_is_ready_disabled: "true"
+
+# erlprometheus port (7.0+), scraped by conf_agent_server metrics_collector
+corezoid_api_sync_prometheus_port: 9106
