@@ -71,6 +71,12 @@ dynamic-hz yes
 aof-rewrite-incremental-fsync yes
 rdb-save-incremental-fsync yes
 jemalloc-bg-thread yes
+{% if redis_cache_maxmemory is defined %}
+# AE-16614: without a limit the cache grows until the host runs out of memory (incident 2026-11-07).
+# Leave ~25-30% of host RAM free for the RDB fork and the OS.
+maxmemory {{ redis_cache_maxmemory }}
+maxmemory-policy {{ redis_cache_maxmemory_policy | default('volatile-lru') }}
+{% endif %}
 {% if redis_cache_password is defined %}
 requirepass {{ redis_cache_password }}
 {% else %}

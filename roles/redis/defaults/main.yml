@@ -18,3 +18,8 @@ redis_deb_package_revision: "1rl1~jammy1"
 # config. Left undefined on purpose — no replication unless the env asks for it.
 # redis_counter_replicaof_host: "10.0.0.1"
 # redis_counter_replicaof_port: 6379
+
+# Cache instance memory limit (AE-16614). Undefined on purpose: existing installs render exactly as before.
+# Set per env, e.g. 15.7 GB host -> redis_cache_maxmemory: "11gb" (keep ~30% for the RDB fork).
+# redis_cache_maxmemory: "11gb"
+# redis_cache_maxmemory_policy: "volatile-lru"
