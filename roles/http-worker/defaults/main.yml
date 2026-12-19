@@ -1,4 +1,5 @@
 ---
 # defaults file for http-worker
 
-http_worker_prometheus_port: 9102
+# erlprometheus port (7.0+ template), as on corezoid.com prod
+http_worker_prometheus_port: 9105

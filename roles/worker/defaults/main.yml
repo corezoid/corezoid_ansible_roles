@@ -3,7 +3,8 @@
 
 plugins_unload_archive_task: false
 
-worker_prometheus_port: 9101
+# erlprometheus port (7.0+ template), as on corezoid.com prod
+worker_prometheus_port: 9100
 
 worker_cluster_port: 5567
 worker_interconnect_port: 5555

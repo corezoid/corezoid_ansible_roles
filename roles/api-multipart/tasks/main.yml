@@ -119,6 +119,35 @@
     - api-multipart-all
     - api-multipart-erts-cleanup
 
+# 7.0+: conf_agent_server metrics_collector scrapes erlprometheus on every component node.
+# Open the metrics port in firewalld when it runs (no-op otherwise). Source defaults to the
+# host subnet; set corezoid_metrics_firewalld_source when conf_agent_server lives elsewhere.
+# Cloud SG / external firewalls are outside ansible - open the same port there.
+- name: Check firewalld state (metrics port)
+  command: firewall-cmd --state
+  register: metrics_firewalld_state
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: corezoid_release is version('7.0.0', '>=')
+  tags:
+    - api-multipart-all
+    - api-multipart-firewalld
+
+- name: Open erlprometheus metrics port in firewalld
+  ansible.posix.firewalld:
+    rich_rule: "rule family=ipv4 source address={{ corezoid_metrics_firewalld_source | default(ansible_default_ipv4.network ~ '/' ~ ansible_default_ipv4.prefix) }} port port={{ mult_prometheus_port }} protocol=tcp accept"
+    permanent: true
+    immediate: true
+    state: enabled
+  when:
+    - corezoid_release is version('7.0.0', '>=')
+    - metrics_firewalld_state.rc is defined and metrics_firewalld_state.rc == 0
+    - metrics_firewalld_state.stdout | trim == "running"
+  tags:
+    - api-multipart-all
+    - api-multipart-firewalld
+
 # Create Monit monitoring configuration
 # Sets up monitoring for the application using Monit
 - name: Create monit file

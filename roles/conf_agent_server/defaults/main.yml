@@ -8,9 +8,9 @@ conf_agent_server_port: 8585
 # Nodes are taken from corezoid_cluster; drop a component the environment does not run.
 # conf_agent_server hosts need access to these ports on every component node.
 conf_agent_server_metrics_components:
-  - { name: capi,                   port: "{{ capi_prometheus_port | default(9104) }}" }
-  - { name: worker,                 port: "{{ worker_prometheus_port | default(9101) }}" }
-  - { name: http_worker,            port: "{{ http_worker_prometheus_port | default(9102) }}" }
+  - { name: capi,                   port: "{{ capi_prometheus_port | default(9107) }}" }
+  - { name: worker,                 port: "{{ worker_prometheus_port | default(9100) }}" }
+  - { name: http_worker,            port: "{{ http_worker_prometheus_port | default(9105) }}" }
   - { name: cce,                    port: "{{ usercode_prometheus_port | default(9108) }}" }
   - { name: corezoid_api_sync,      port: "{{ corezoid_api_sync_prometheus_port | default(9106) }}" }
-  - { name: conveyor_api_multipart, port: "{{ mult_prometheus_port | default(9103) }}" }
+  - { name: conveyor_api_multipart, port: "{{ mult_prometheus_port | default(9201) }}" }

@@ -1,5 +1,6 @@
 ---
 # defaults file for roles/api-multipart
 
-mult_prometheus_port: 9103
+# erlprometheus port: 9201 from 7.0 (as on corezoid.com prod), 9103 kept for older templates
+mult_prometheus_port: "{{ 9201 if corezoid_release is version('7.0.0', '>=') else 9103 }}"
 mult_tmp_dir: "/ebsmnt_mult_download"

@@ -2,7 +2,8 @@
 # defaults file for capi
 corezoid_web_port: 9081
 
-capi_prometheus_port: 9104
+# erlprometheus port (7.0+ template), as on corezoid.com prod
+capi_prometheus_port: 9107
 capi_copilot_sdk_enable: false
 capi_port: 9080
 capi_max_reqs_limit: 10
