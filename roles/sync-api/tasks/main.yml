@@ -76,6 +76,23 @@
     - corezoid_api_sync-install
     - corezoid_api_sync-config
 
+# Callback proxy: the key and the node list work only together, and 3.8.2+ refuses a key of another form.
+# Checked before the config is written, so a wrong value does not reach the node.
+- name: Check the callback proxy settings
+  ansible.builtin.assert:
+    that:
+      - corezoid_api_sync_encrypt_key == "" or corezoid_api_sync_encrypt_key is match('^[0-9a-fA-F]{64}$')
+      - (corezoid_api_sync_encrypt_key == "") == (corezoid_api_sync_nodes | length == 0)
+    fail_msg: >-
+      Set corezoid_api_sync_encrypt_key (64 hex characters, openssl rand -hex 32) and corezoid_api_sync_nodes
+      (IP of every Sync API node) together, or leave both empty.
+    quiet: true
+  tags:
+    - corezoid_api_sync-all
+    - corezoid_api_sync-app
+    - corezoid_api_sync-config
+    - corezoid_api_sync-config-file
+
 # Generate API Sync configuration
 # Creates the main configuration file from template
 #If there is an error, please add it
@@ -88,6 +105,48 @@
     - corezoid_api_sync-app
     - corezoid_api_sync-config
     - corezoid_api_sync-config-file
+
+# Give every node a unique Erlang name. The RPM ships vm.args with
+# -name corezoid_api_sync@172.17.0.1 on all nodes: they register in the cluster as one node,
+# callbacks are proxied to self and requests on the backup node time out.
+- name: Find corezoid_api_sync vm.args
+  ansible.builtin.find:
+    paths: "{{ top_dir }}/erlang/{{ service_name }}/releases"
+    patterns: vm.args
+    recurse: yes
+  register: corezoid_api_sync_vm_args
+  tags:
+    - corezoid_api_sync-all
+    - corezoid_api_sync-app
+    - corezoid_api_sync-config
+
+- name: Set unique Erlang node name in vm.args
+  ansible.builtin.lineinfile:
+    path: "{{ item.path }}"
+    regexp: '^-name\s'
+    line: "-name {{ service_name }}@{{ corezoid_api_sync_node_host }}"
+    backup: yes
+  loop: "{{ corezoid_api_sync_vm_args.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+  register: corezoid_api_sync_node_name
+  tags:
+    - corezoid_api_sync-all
+    - corezoid_api_sync-app
+    - corezoid_api_sync-config
+
+# The new name takes effect only after a restart. Not restarted here on purpose: restart the
+# nodes one at a time, each drained from the front nginx upstream first.
+- name: Warn that corezoid_api_sync needs a rolling restart
+  ansible.builtin.debug:
+    msg: >-
+      vm.args on {{ inventory_hostname }} now has -name {{ service_name }}@{{ corezoid_api_sync_node_host }}.
+      Restart {{ service_name }} node by node (drain it from upstream api-sync first) to apply.
+  when: corezoid_api_sync_node_name.changed
+  tags:
+    - corezoid_api_sync-all
+    - corezoid_api_sync-app
+    - corezoid_api_sync-config
 
 # Enable and start API Sync service
 # Ensures the service starts automatically on boot and is running

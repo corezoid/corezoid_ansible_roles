@@ -8,3 +8,15 @@ corezoid_api_sync_is_ready_disabled: "true"
 
 # erlprometheus port (7.0+), scraped by conf_agent_server metrics_collector
 corezoid_api_sync_prometheus_port: 9106
+
+# Callback proxy between Sync API nodes (corezoid_api_sync 3.8.2+). Necessary with two or more nodes:
+# without it a callback that lands on another node is refused.
+# corezoid_api_sync_nodes: IP of every Sync API node, as in its Erlang node name (-name in vm.args).
+# corezoid_api_sync_encrypt_key: 64 hex characters (openssl rand -hex 32), the same on all nodes. Keep it in the vault.
+corezoid_api_sync_nodes: []
+corezoid_api_sync_encrypt_key: ""
+
+# Erlang node name host part written to releases/*/vm.args (-name corezoid_api_sync@<host>).
+# The RPM ships -name corezoid_api_sync@172.17.0.1 on every node, so all nodes register in
+# the cluster (redis db10) as one and callbacks get proxied to self.
+corezoid_api_sync_node_host: "{{ ansible_default_ipv4.address }}"
